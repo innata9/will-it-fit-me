@@ -83,3 +83,18 @@ If the AI's verdict comes back incomplete, `runCheck` asks again automatically
 (up to 3 tries). If it still fails, the error page shows **Try again** for every
 check that has saved input, including items read from a link (not only checks
 made from uploaded screenshots).
+
+## Rule: every item check shows a size guide
+
+Modelled on a shop size guide (COS). `sizeGuide(c)` renders five steps:
+1. **Fit type** (fitted, regular, loose, oversized, bottoms, shoes, one size),
+   detected by `fitKind` from the shop's fit words, and which measurements decide.
+2. **Your measurements vs the size table**: every size, every measure, coloured
+   fits / too small / roomy, with the deciding columns underlined. New checks
+   store `sizeMatch.rows`; older checks show the shop's table text.
+3. **Length** (not for shoes, bags, accessories): where the hem lands on you.
+4. **Model reference**: model height and size versus your height.
+5. **Your size** plus a between-sizes rule for that fit (`betweenSizes`). If the
+   table alone points to a different size than the verdict, it says so.
+A "How to measure" panel repeats the measuring instructions for the deciding
+measurements and links to the profile.
