@@ -98,3 +98,12 @@ Modelled on a shop size guide (COS). `sizeGuide(c)` renders five steps:
    table alone points to a different size than the verdict, it says so.
 A "How to measure" panel repeats the measuring instructions for the deciding
 measurements and links to the profile.
+
+## Rule: palette swatches can be strings or objects
+
+A saved colour type may store its `best`, `neutrals` and `avoid` lists as
+`{name, hex}` objects or as bare `"#hex"` strings. `paletteFit` reads both
+(`swHex`) and `load()` normalises them (`normPalette`). Before this fix, string
+lists made every colour "unknown", so black and navy were wrongly marked Risky.
+Also: black is always a neutral for Winter types, and pale swatches (whites,
+icy tones) must match closely, so a warm cream no longer counts as "white".

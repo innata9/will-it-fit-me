@@ -245,11 +245,21 @@ const catToSlot = (c) => (c === "boots" ? "shoes" : SLOTS.includes(c) ? c : "acc
 
 function rgb(h) { const n = parseInt(hex(h).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function dist(a, b) { const x = rgb(a), y = rgb(b), rm = (x[0] + y[0]) / 2; const dr = x[0] - y[0], dg = x[1] - y[1], db = x[2] - y[2]; return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db); }
+// Palette swatches may be saved as {name, hex} objects or as bare "#hex" strings.
+const swHex = (s) => (typeof s === "string" ? s : s && s.hex);
+function normPalette(ct) {
+  if (!ct) return ct;
+  ["best", "neutrals", "avoid"].forEach((k) => { ct[k] = arr(ct[k]).map((s) => (typeof s === "string" ? { name: s, hex: s } : s)).filter((s) => s && /^#[0-9a-f]{6}$/i.test(s.hex)); });
+  return ct;
+}
 function paletteFit(h, ct) {
   if (!h || !ct) return "unknown";
-  const near = (l) => Math.min(Infinity, ...arr(l).map((s) => dist(h, s.hex)));
+  // Pale swatches (whites, icy tones) must match closely: a warm cream is not "white".
+  const light = (x) => { const [r, g, b] = rgb(x); return 0.299 * r + 0.587 * g + 0.114 * b > 190; };
+  const near = (l) => Math.min(Infinity, ...arr(l).map((s) => swHex(s)).filter(Boolean).map((x) => dist(h, x) * (light(x) ? 3 : 1)));
   const best = near(ct.best), neu = near(ct.neutrals), avoid = near(ct.avoid);
   if (avoid < Math.min(best, neu) && avoid < 120) return "avoid";
+  if (ct.season && /winter/i.test(ct.season) && dist(h, "#111111") < 60) return "neutral"; // black is a Winter neutral
   if (best < 150) return "in";
   if (neu < 150) return "neutral";
   return avoid < 200 ? "avoid" : "unknown";
@@ -345,6 +355,7 @@ async function load() {
   if (loaded && typeof loaded === "object") {
     const base = DEFAULT_DATA();
     S.data = Object.assign(base, JSON.parse(JSON.stringify(loaded)));
+    if (S.data.colorType) normPalette(S.data.colorType);
     S.data.checks = arr(S.data.checks).map((c) => (c.status === "pending" ? Object.assign({}, c, { status: "error", error: "Interrupted — add the screenshots again to retry." }) : c));
   }
 }
